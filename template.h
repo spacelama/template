@@ -27,6 +27,7 @@ String getArgValueStr(String name);
 
 extern int led_range;
 extern String syslog_buffer;
+extern String debug;
 
 extern bool wifi_started;
 extern bool http_started;

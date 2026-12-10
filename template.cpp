@@ -32,6 +32,8 @@
 String debug = "";
 String syslog_buffer = "";
 
+bool otaInProgress = false;
+
 String TEMPLATE_VERSION = "$Revision: 1.3 $";
 extern String CODE_VERSION;
 
@@ -527,7 +529,7 @@ void setup(void){
     Serial.println("Booted");
 
     setup_stub();
-    Serial.println("Ready!");
+    Serial.printf("Ready!  Will try to bind to '%s' or '%s'\n", ssid[0].c_str(), ssid[1].c_str());
     // ++bootCount;
 }
 
@@ -559,8 +561,9 @@ void http_start() {
     ArduinoOTA.setPassword(ota_password.c_str());
 
     ArduinoOTA.setHostname(hostname.c_str());
-    ArduinoOTA.onStart([]() { // switch off PWM during upgrade
+    ArduinoOTA.onStart([]() { // switch off PWM during upgrade (and you want to switch off any other heavy processing too)
             analogWrite(ONBOARD_LED_PIN,0);
+            otaInProgress = true;
             // FIXME: If using https://github.com/xoseperez/eeprom_rotate:
             // EEPROM.rotate(false);
             // EEPROM.commit();
@@ -638,6 +641,8 @@ void loop() {
 
     server.handleClient(); //FIXME: temporarily disabled for testing of camera
     ArduinoOTA.handle();
+    if (otaInProgress) return; // Stop all other tasks during upload
+
     delay(1);  // FIXME: find a generic way of doing this.  yield() wasn't always reliable
     loop_stub();
 
